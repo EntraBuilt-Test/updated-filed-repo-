@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 import { apiClient } from "@/lib/api-client";
 import { NoticeCard, QuoteCard } from "@/components/info-popups";
 import { decidedText, decisionRemarks } from "@/lib/approval-display";
-import { fetchCurrentLocation, readSavedLocation, type FieldLocation } from "@/lib/location";
 
 const CATEGORY_PRIORITY: Record<string, number> = { A: 0, B: 1, C: 2, D: 3 };
 
@@ -50,8 +49,7 @@ export function TodayPanel() {
   const [dashboard, setDashboard] = useState<FieldDashboard | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
-  const [location, setLocation] = useState<FieldLocation | null>(null);
-  const [locating, setLocating] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [attendance, setAttendance] = useState<Attendance | null>(null);
   const [confirmMessage, setConfirmMessage] = useState<string | null>(null);
   const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
@@ -83,11 +81,9 @@ export function TodayPanel() {
 
   async function checkIn() {
     setError("");
-    setLocating(true);
+    setSubmitting(true);
     try {
-      const currentLocation = await fetchCurrentLocation();
-      setLocation(currentLocation);
-      const response = await apiClient.checkIn(currentLocation);
+      const response = await apiClient.checkIn();
       setAttendance(response.data);
       if (dashboard?.profile.employeeCode && response.data?.checkInAt) {
         saveTodayAttendance(dashboard.profile.employeeCode, { checkInAt: response.data.checkInAt });
@@ -95,15 +91,15 @@ export function TodayPanel() {
       setConfirmMessage("You have checked in successfully.");
       await loadDashboard();
     } catch (checkInError) {
-      setError(checkInError instanceof Error ? checkInError.message : "Location permission is mandatory to check in");
+      setError(checkInError instanceof Error ? checkInError.message : "Unable to check in");
     } finally {
-      setLocating(false);
+      setSubmitting(false);
     }
   }
 
   async function checkOut() {
     setError("");
-    setLocating(true);
+    setSubmitting(true);
     try {
       const response = await apiClient.checkOut();
       if (!response.data) {
@@ -124,7 +120,7 @@ export function TodayPanel() {
     } catch (checkOutError) {
       setError(checkOutError instanceof Error ? checkOutError.message : "Unable to check out");
     } finally {
-      setLocating(false);
+      setSubmitting(false);
     }
   }
 
@@ -141,7 +137,6 @@ export function TodayPanel() {
   }, []);
 
   useEffect(() => {
-    setLocation(readSavedLocation());
     void loadDashboard();
   }, []);
 
@@ -259,20 +254,20 @@ export function TodayPanel() {
               <button
                 className="flex-[2] inline-flex items-center justify-center space-x-2 py-2.5 px-4 bg-rose-700 hover:bg-rose-800 text-white text-xs font-bold rounded-xl shadow-md active:scale-95 transition-all duration-150 cursor-pointer disabled:opacity-70"
                 onClick={checkOut}
-                disabled={locating}
+                disabled={submitting}
               >
-                {locating ? "Processing..." : "Check out"}
+                {submitting ? "Processing..." : "Check out"}
               </button>
             ) : (
               <button
                 className="flex-[2] inline-flex items-center justify-center space-x-2 py-2.5 px-4 bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold rounded-xl shadow-md hover:shadow-lg active:scale-95 active:ring-2 active:ring-emerald-600 transition-all duration-150 ease-out cursor-pointer disabled:opacity-70"
                 onClick={checkIn}
-                disabled={locating || hasCheckedIn}
+                disabled={submitting || hasCheckedIn}
               >
                 <svg className="w-4 h-4 text-emerald-200 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2"></path>
                 </svg>
-                <span>{locating ? "Processing..." : (hasCheckedIn ? "Checked in" : "Check in")}</span>
+                <span>{submitting ? "Processing..." : (hasCheckedIn ? "Checked in" : "Check in")}</span>
               </button>
             )}
             <button
@@ -330,10 +325,10 @@ export function TodayPanel() {
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Attendance</span>
             {!hasCheckedIn && (
-              <button disabled={locating} onClick={checkIn} className="px-2 py-0.5 text-[10px] font-bold rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors shadow-xs disabled:opacity-60">Punch In</button>
+              <button disabled={submitting} onClick={checkIn} className="px-2 py-0.5 text-[10px] font-bold rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition-colors shadow-xs disabled:opacity-60">Punch In</button>
             )}
             {hasCheckedIn && !hasCheckedOut && (
-              <button disabled={locating} onClick={checkOut} className="px-2 py-0.5 text-[10px] font-bold rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition-colors shadow-xs disabled:opacity-60">Punch Out</button>
+              <button disabled={submitting} onClick={checkOut} className="px-2 py-0.5 text-[10px] font-bold rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition-colors shadow-xs disabled:opacity-60">Punch Out</button>
             )}
             {hasCheckedOut && (
               <span className="px-2 py-0.5 text-[10px] font-bold rounded-md bg-slate-100 text-slate-500 border border-slate-200">Done</span>
@@ -534,16 +529,6 @@ export function TodayPanel() {
                     >
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8"></path>
-                      </svg>
-                    </button>
-                    <button
-                      className="p-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-200 active:scale-90 transition shadow-xs cursor-pointer"
-                      title="Get GPS Directions"
-                      onClick={() => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(doctor.name + " " + doctor.city)}`, "_blank", "noopener,noreferrer")}
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8"></path>
-                        <path d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8"></path>
                       </svg>
                     </button>
                     <button className="expand-btn p-2 rounded-lg text-slate-400 hover:text-slate-700 active:scale-90 transition cursor-pointer" onClick={() => toggleCardExpand(doctor.id)}>

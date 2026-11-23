@@ -7,7 +7,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fieldNav } from "@/lib/nav";
 import { apiClient, clearToken, getToken } from "@/lib/api-client";
-import { fetchCurrentLocation, readSavedLocation, type FieldLocation } from "@/lib/location";
 import { InfoAnnouncements } from "@/components/info-popups";
 import { CheckoutGuard } from "@/components/checkout-guard";
 
@@ -23,8 +22,6 @@ export function FieldShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [navOpen, setNavOpen] = useState(true);
-  const [location, setLocation] = useState<FieldLocation | null>(null);
-  const [locating, setLocating] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const isPublicPath = pathname === "/field/login" || pathname === "/field/auto-login";
   const [authOk, setAuthOk] = useState(false);
@@ -56,22 +53,6 @@ export function FieldShell({ children }: { children: React.ReactNode }) {
     clearToken();
     router.push("/field/login");
   }
-
-  async function refreshLocation() {
-    setLocating(true);
-    try {
-      setLocation(await fetchCurrentLocation());
-    } catch {
-      setLocation(null);
-    } finally {
-      setLocating(false);
-    }
-  }
-
-  useEffect(() => {
-    setLocation(readSavedLocation());
-    void refreshLocation();
-  }, []);
 
   useEffect(() => {
     let cancelled = false;

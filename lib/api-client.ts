@@ -1,4 +1,4 @@
-import type { ApiEnvelope, Attendance, DcrExtended, Doctor, FieldDashboard, ManagerDashboard, Employee, Product, VisitSummaryRow, CompanyBranch, TourPlan, TourPlanLocation, ExpenseClaim, ExpenseClaimCategory, GpsLocation, PayrollStatusRecord, DoctorExceptionReason, DoctorVisitException, LeaveApplication, LeaveReason } from "@zivira/types";
+import type { ApiEnvelope, Attendance, DcrExtended, Doctor, FieldDashboard, ManagerDashboard, Employee, Product, VisitSummaryRow, CompanyBranch, TourPlan, TourPlanLocation, ExpenseClaim, ExpenseClaimCategory, PayrollStatusRecord, DoctorExceptionReason, DoctorVisitException, LeaveApplication, LeaveReason } from "@zivira/types";
 import { fetchWithRetry } from "@/lib/resilience";
 
 // Item 1 — real notification system. Not (yet) part of the shared
@@ -544,7 +544,7 @@ export const apiClient = {
     jointWork?: { accompanyingManager?: string; jointWorkType?: string; managerObservations?: string };
     overrideOverVisitWarning?: boolean;
     // Zivira_Project_Basic.docx Topic 1 — Visit Information / Product Promotion / Doctor Feedback
-    checkInTime?: string; checkOutTime?: string; gpsLocation?: GpsLocation;
+    checkInTime?: string; checkOutTime?: string;
     hospitalClinic?: string; visitDurationMinutes?: number;
     promotionalMaterialsShared?: string[]; visualAidUsed?: boolean;
     prescriptionInterest?: "HIGH"|"MEDIUM"|"LOW"|"NONE";
@@ -564,8 +564,8 @@ export const apiClient = {
     const body = { submissionChannel: detectSubmissionChannel(), ...input };
     return request<DcrExtended>("/field/dcrs", { method: "POST", body: JSON.stringify(body) }) as Promise<ApiEnvelope<DcrExtended> & { overVisitFlag?: boolean; overVisitCount?: number | null }>;
   },
-  checkIn(location: { label: string; latitude: number; longitude: number; accuracy: number }) {
-    return request<Attendance>("/field/attendance/check-in", { method: "POST", body: JSON.stringify({ location }) });
+  checkIn() {
+    return request<Attendance>("/field/attendance/check-in", { method: "POST" });
   },
   checkOut()  { return request<Attendance>("/field/attendance/check-out", { method: "POST" }); },
   // Phase 2 — "day still open from before" check, called on app load.
@@ -805,7 +805,6 @@ export const apiClient = {
 
   // Phase 5 — Chemist Call execution
   chemists() { return request<FieldChemist[]>("/field/chemists"); },
-  geoTagDoctor(doctorId: string, input: { lat: number; lng: number; address?: string }) { return request<{ id: string; geoTagCount: number }>(`/field/doctors/${doctorId}/geo-tag`, { method: "POST", body: JSON.stringify(input) }); },
   rcpaBrands() { return request<FieldRcpaBrand[]>("/field/rcpa-brands"); },
   pobProducts() { return request<FieldPobProduct[]>("/field/products"); },
   shortExpiryProducts() { return request<FieldShortExpiryProduct[]>("/field/short-expiry-products"); },

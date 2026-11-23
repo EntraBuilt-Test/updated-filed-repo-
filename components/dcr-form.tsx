@@ -70,9 +70,6 @@ export function DcrForm() {
   const [checkInTime, setCheckInTime]       = useState("");
   const [checkOutTime, setCheckOutTime]     = useState("");
   const [hospitalClinic, setHospitalClinic] = useState("");
-  const [gpsLabel, setGpsLabel]             = useState("");
-  const [gpsCoords, setGpsCoords]           = useState<{ latitude: number; longitude: number; accuracyMeters?: number } | null>(null);
-  const [, setGpsStatus]                    = useState("");
   // Product Promotion
   const [promoMaterials, setPromoMaterials] = useState<string[]>([]);
   const [visualAidUsed, setVisualAidUsed]   = useState(false);
@@ -207,30 +204,6 @@ export function DcrForm() {
     setSamplesGiven(s => s.map((item, idx) => idx === i ? { ...item, [field]: val } : item));
   }
 
-  // Zivira_Project_Basic.docx Topic 1 — "GPS Location" capture via browser
-  // geolocation. Request D, item 2 — the captured coordinates must appear
-  // INSIDE the "Location label (optional)" box itself, not as separate text
-  // below it, so this writes straight into gpsLabel (still editable by the
-  // MR afterwards — it's a plain controlled input).
-  function captureGps() {
-    if (!navigator.geolocation) { setGpsStatus("Geolocation not available on this device."); return; }
-    setGpsStatus("Fetching location…");
-    navigator.geolocation.getCurrentPosition(
-      pos => {
-        const { latitude, longitude, accuracy } = pos.coords;
-        setGpsCoords({ latitude, longitude, accuracyMeters: Math.round(accuracy) });
-        setGpsLabel(`${latitude.toFixed(5)}, ${longitude.toFixed(5)}`);
-        setGpsStatus("");
-      },
-      () => setGpsStatus("blocked"),
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
-    );
-  }
-
-  // QA-08 (Nov 2026): capture GPS as soon as the form opens.
-  useEffect(() => {
-    captureGps();
-  }, []);
 
 
   function toggleMaterial(name: string) {
@@ -271,11 +244,6 @@ export function DcrForm() {
   async function doSubmit(overrideOverVisitWarning: boolean) {
     setError(""); setMessage("");
     if (dateLocked) { setError("This DCR date is locked. Request a release first."); return; }
-    if (!gpsCoords) {
-      setError("Location is needed to submit a DCR. Turn on location for this app/browser, then tap Submit again.");
-      captureGps();
-      return;
-    }
     let pob, rxItems, pobAmountRs;
     try {
       pob = cleanPobRows(pobRows); rxItems = cleanRxRows(rxRows); pobAmountRs = cleanAmount(pobAmount);
@@ -303,7 +271,6 @@ export function DcrForm() {
         brandRatings: brandsOfProducts(productsDetailed, products).filter((b) => brandRatings[b] > 0).map((b) => ({ brandName: b, stars: brandRatings[b] })),
         checkInTime: checkInTime || undefined,
         checkOutTime: checkOutTime || undefined,
-        gpsLocation: { ...gpsCoords, label: gpsLabel || undefined },
         hospitalClinic: hospitalClinic || undefined,
         visitDurationMinutes,
         promotionalMaterialsShared: promoMaterials.length ? promoMaterials : undefined,
@@ -327,7 +294,6 @@ export function DcrForm() {
       setInputsGiven([{ inputName: "", itemType: "", qty: 1, valueRs: "" }]);
       setHasJointWork(false); setJointManager(""); setJointObs("");
       setCheckInTime(""); setCheckOutTime(""); setHospitalClinic("");
-      setGpsLabel(""); setGpsCoords(null); setGpsStatus("");
       setPromoMaterials([]); setVisualAidUsed(false); setBrandRatings({});
       setPrescriptionInterest("HIGH"); setProductFeedback(""); setCompetitorMentioned("");
       setFollowUpRequired(false); setFollowUpDate("");
@@ -538,7 +504,7 @@ export function DcrForm() {
           </div>
         </section>
 
-        {/* CARD 2: Location & Session Verification */}
+        {/* CARD 2: Visit Details */}
         <section className="bg-white border border-slate-200 rounded-2xl p-4 shadow-card space-y-3">
           <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
             <div className="flex items-center space-x-2">
