@@ -493,3 +493,73 @@ textarea {
 html { overflow-y: scroll; scrollbar-gutter: stable; }
 body { overflow-anchor: none; }
 select { transition: none !important; }
+
+
+/* Every dropdown: app-green customizable select (Chrome / Edge / Android Chrome
+   135+). White rounded list, green hover, dark-green selected row with white
+   text. Other browsers keep their normal list. Multi-selects are left alone. */
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]),
+  select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select;
+  }
+  select:not([multiple]):not([size]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+  }
+  select:not([multiple]):not([size])::picker-icon {
+    color: #065f46;
+    transition: rotate 0.15s ease;
+  }
+  select:not([multiple]):not([size]):open::picker-icon { rotate: 180deg; }
+  select:not([multiple]):not([size]):open {
+    border-color: #047857;
+    box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.15);
+  }
+  select:not([multiple]):not([size])::picker(select) {
+    background: #ffffff;
+    border: 1px solid #a7f3d0;
+    border-radius: 12px;
+    box-shadow: 0 12px 28px rgba(6, 78, 59, 0.18);
+    padding: 6px;
+    margin-top: 6px;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+  select:not([multiple]):not([size]) option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #1e293b;
+    background: transparent;
+    cursor: pointer;
+    min-height: 0;
+  }
+  select:not([multiple]):not([size]) option:hover,
+  select:not([multiple]):not([size]) option:focus-visible {
+    background: #ecfdf5;
+    color: #065f46;
+    outline: none;
+  }
+  select:not([multiple]):not([size]) option:checked {
+    background: #065f46;
+    color: #ffffff;
+    font-weight: 700;
+  }
+  select:not([multiple]):not([size]) option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: #ffffff;
+  }
+  select:not([multiple]):not([size]) option:disabled {
+    color: #94a3b8;
+    cursor: default;
+  }
+}

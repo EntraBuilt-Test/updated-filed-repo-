@@ -100,6 +100,24 @@ export type FieldDispatchItem = {
   receivedQty: number | null;
   remarks: string | null;
   availableInventory: number;
+  damagedQty?: number;
+  missingQty?: number;
+  excessQty?: number;
+  issueNote?: string | null;
+  damagedPhotoCount?: number;
+  billPhotoCount?: number;
+  issueStatus?: "NONE" | "OPEN" | "RESOLVED";
+  resolvedNote?: string | null;
+};
+
+export type ReceiveDispatchLine = {
+  code: string;
+  receivedQty: number;
+  damagedQty?: number;
+  issueNote?: string | null;
+  damagedPhotoIds?: string[];
+  billPhotoIds?: string[];
+  remarks?: string | null;
 };
 
 export type FieldDispatchDetail = {
@@ -694,7 +712,10 @@ export const apiClient = {
       method: "POST", body: JSON.stringify({ receivedDate })
     });
   },
-  receiveDispatch(id: string, items: { code: string; receivedQty: number; remarks?: string | null }[]) {
+  uploadDispatchPhoto(id: string, code: string, kind: "DAMAGED" | "BILL", dataUrl: string) {
+    return request<{ id: string }>(`/field/dispatches/${id}/photo`, { method: "POST", body: JSON.stringify({ code, kind, dataUrl }) });
+  },
+  receiveDispatch(id: string, items: ReceiveDispatchLine[]) {
     return request<FieldDispatchDetail>(`/field/dispatches/${id}/receive`, {
       method: "POST", body: JSON.stringify({ items })
     });

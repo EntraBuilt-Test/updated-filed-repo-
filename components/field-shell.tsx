@@ -9,6 +9,7 @@ import { fieldNav } from "@/lib/nav";
 import { apiClient, clearToken, getToken } from "@/lib/api-client";
 import { InfoAnnouncements } from "@/components/info-popups";
 import { CheckoutGuard } from "@/components/checkout-guard";
+import { TpPlanGuard } from "@/components/tp-plan-guard";
 
 // Round 19 item 3 — bell + unread badge, polled the same way the
 // notifications page itself polls (20s), so the header always reflects
@@ -126,7 +127,7 @@ export function FieldShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       
-      <main className="flex-1 px-4 pt-4 pb-6 space-y-4"><InfoAnnouncements load={loadInfoFeed} /><CheckoutGuard>{children}</CheckoutGuard></main>
+      <main className="flex-1 px-4 pt-4 pb-6 space-y-4"><InfoAnnouncements load={loadInfoFeed} /><CheckoutGuard><TpPlanGuard>{children}</TpPlanGuard></CheckoutGuard></main>
       
       {/* Phase 4 — 11 tabs no longer fit a fixed grid at mobile width
           (grid-cols-9 was already tight at 9); scrolls horizontally

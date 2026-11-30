@@ -5,6 +5,10 @@ import type { CompanyBranch, TourPlan, TourPlanLocation } from "@zivira/types";
 import { Plus, Send, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { apiClient, ApiError } from "@/lib/api-client";
+import { TP_UPDATED_EVENT } from "@/components/tp-plan-guard";
+
+// Tour plan purpose (client list, 30 Nov 2026).
+const TOUR_PURPOSES = ["Field Work", "Admin", "Transit", "Meeting", "Training", "Conference", "Recharge Day"];
 
 function currentMonth() {
   const now = new Date();
@@ -26,7 +30,7 @@ export function TourPlanForm({ switchToExpenses }: { switchToExpenses?: () => vo
   const [tourPlans, setTourPlans] = useState<TourPlan[]>([]);
   const [branches, setBranches] = useState<CompanyBranch[]>([]);
   const [month, setMonth] = useState(currentMonth());
-  const [locations, setLocations] = useState<TourPlanLocation[]>([{ date: "", area: "", town: "", purpose: "Regular Coverage" }]);
+  const [locations, setLocations] = useState<TourPlanLocation[]>([{ date: "", area: "", town: "", purpose: "Field Work" }]);
   const [gstBranchCode, setGstBranchCode] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -41,7 +45,10 @@ export function TourPlanForm({ switchToExpenses }: { switchToExpenses?: () => vo
   const historyRef = useRef<HTMLDivElement | null>(null);
 
   function refresh() {
-    apiClient.tourPlans().then((r) => setTourPlans(r.data)).catch(() => {});
+    apiClient.tourPlans().then((r) => {
+      setTourPlans(r.data);
+      window.dispatchEvent(new Event(TP_UPDATED_EVENT)); // lets the next-month TP lock re-check
+    }).catch(() => {});
   }
 
   // Item B (post-launch robustness round) -- "Cycle History & Approvals"
@@ -62,12 +69,15 @@ export function TourPlanForm({ switchToExpenses }: { switchToExpenses?: () => vo
   }
 
   useEffect(() => {
+    // ?month=YYYY-MM (from the "Plan your Tour Plan" popup) pre-selects that month.
+    const m = new URLSearchParams(window.location.search).get("month");
+    if (m && /^\d{4}-\d{2}$/.test(m)) setMonth(m);
     refresh();
     apiClient.branches().then((r) => setBranches(r.data)).catch(() => {});
   }, []);
 
   function addLocation() {
-    setLocations((l) => [...l, { date: "", area: "", town: "", purpose: "Regular Coverage" }]);
+    setLocations((l) => [...l, { date: "", area: "", town: "", purpose: "Field Work" }]);
   }
   function removeLocation(i: number) {
     setLocations((l) => l.filter((_, idx) => idx !== i));
@@ -87,7 +97,7 @@ export function TourPlanForm({ switchToExpenses }: { switchToExpenses?: () => vo
       if (!valid.length) throw new Error("Add at least one location with date, area and town.");
       const created = await apiClient.submitTourPlan({ month, locations: valid, gstBranchCode: gstBranchCode || undefined });
       setMessage(`Tour Plan ${created.data.tpId} submitted for approval.`);
-      setLocations([{ date: "", area: "", town: "", purpose: "Regular Coverage" }]);
+      setLocations([{ date: "", area: "", town: "", purpose: "Field Work" }]);
       refresh();
       setTimeout(() => historyRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 400);
     } catch (e) {
@@ -110,7 +120,7 @@ export function TourPlanForm({ switchToExpenses }: { switchToExpenses?: () => vo
       if (!valid.length) throw new Error("Add at least one location with date, area and town.");
       const updated = await apiClient.addTourPlanLocations(conflictTpId, valid);
       setMessage(`Added ${valid.length} location(s) to ${updated.data.tpId}.`);
-      setLocations([{ date: "", area: "", town: "", purpose: "Regular Coverage" }]);
+      setLocations([{ date: "", area: "", town: "", purpose: "Field Work" }]);
       setConflictTpId(null);
       refresh();
     } catch (e) {
@@ -247,7 +257,7 @@ export function TourPlanForm({ switchToExpenses }: { switchToExpenses?: () => vo
                       value={loc.purpose}
                       onChange={(e) => updateLocation(i, "purpose", e.target.value)}
                     >
-                      {["Regular Coverage", "New Launch", "Camp Visit", "Joint Work", "Conference"].map((p) => (
+                      {(loc.purpose && !TOUR_PURPOSES.includes(loc.purpose) ? [loc.purpose, ...TOUR_PURPOSES] : TOUR_PURPOSES).map((p) => (
                         <option key={p} value={p}>
                           {p}
                         </option>

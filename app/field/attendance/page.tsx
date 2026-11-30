@@ -6,7 +6,7 @@ export default function AttendancePage() {
     <>
       <PageHeader
         eyebrow="Attendance"
-        title="Check-in"
+        title="Mark Attendance"
         description="Mark attendance for the day and keep your field status visible to managers."
       />
       <TodayPanel />

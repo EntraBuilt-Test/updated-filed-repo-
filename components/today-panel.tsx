@@ -88,10 +88,10 @@ export function TodayPanel() {
       if (dashboard?.profile.employeeCode && response.data?.checkInAt) {
         saveTodayAttendance(dashboard.profile.employeeCode, { checkInAt: response.data.checkInAt });
       }
-      setConfirmMessage("You have checked in successfully.");
+      setConfirmMessage("Attendance marked successfully.");
       await loadDashboard();
     } catch (checkInError) {
-      setError(checkInError instanceof Error ? checkInError.message : "Unable to check in");
+      setError(checkInError instanceof Error ? checkInError.message : "Unable to mark attendance");
     } finally {
       setSubmitting(false);
     }
@@ -107,7 +107,7 @@ export function TodayPanel() {
         // it never creates one on check-out. If none exists (e.g. the
         // person never actually checked in today), it returns no record
         // instead of an error, which used to look like a silent no-op.
-        setError("You haven't checked in today yet, so there's nothing to check out of.");
+        setError("You haven't marked attendance today yet, so there's nothing to check out of.");
         return;
       }
       setAttendance(response.data);
@@ -267,7 +267,7 @@ export function TodayPanel() {
                 <svg className="w-4 h-4 text-emerald-200 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2"></path>
                 </svg>
-                <span>{submitting ? "Processing..." : (hasCheckedIn ? "Checked in" : "Check in")}</span>
+                <span>{submitting ? "Processing..." : (hasCheckedIn ? "Attendance Marked" : "Mark Attendance")}</span>
               </button>
             )}
             <button
