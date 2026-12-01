@@ -91,7 +91,7 @@ export function TpPlanGuard({ children }: { children: React.ReactNode }) {
       <div className="font-black flex items-center gap-1.5">{locked ? <Lock size={14} /> : <CalendarClock size={14} />} {next.label} Tour Plan: {coverage!.planned} of {coverage!.total} days planned</div>
       <div className="mt-1">
         {locked ? "Other screens are locked until you plan every date of next month and submit." : `Please plan every date of ${next.label} and submit before the 25th.`}
-        {" "}Select month <strong>{next.label}</strong>, add a stop for each date (use &quot;Recharge Day&quot; for holidays / weekly off) and submit. {missingText}
+        {" "}Select month <strong>{next.label}</strong>, add a Day for each date (use &quot;Recharge Day&quot; for holidays / weekly off) and submit. {missingText}
       </div>
       {coverage!.rejected && <div className="mt-1 font-bold">Your plan for {next.label} was rejected - correct it and submit again.</div>}
     </div>
