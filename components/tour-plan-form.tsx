@@ -43,6 +43,8 @@ export function TourPlanForm({ switchToExpenses }: { switchToExpenses?: () => vo
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [conflictTpId, setConflictTpId] = useState<string | null>(null);
+  // Day that is still incomplete when Submit is pressed (red border + scroll to it).
+  const [badDay, setBadDay] = useState<number | null>(null);
   const [deletingTpId, setDeletingTpId] = useState<string | null>(null);
   const [addingToExisting, setAddingToExisting] = useState(false);
   // Round 18 — after a successful submit, scroll down to the real "Cycle
@@ -89,7 +91,26 @@ export function TourPlanForm({ switchToExpenses }: { switchToExpenses?: () => vo
   function removeLocation(i: number) {
     setLocations((l) => l.filter((_, idx) => idx !== i));
   }
+  // Finds the first Day with an empty Date / Origin Area / Destination Town,
+  // shows "Day N: fill ..." and scrolls to it (the browser's own "Please fill
+  // out this field" bubble was hidden behind the sticky header).
+  function firstIncompleteDay(): boolean {
+    for (let i = 0; i < locations.length; i++) {
+      const l = locations[i];
+      const empty = [!l.date && "Date", !l.area?.trim() && "Origin Area", !l.town?.trim() && "Destination Town"].filter(Boolean) as string[];
+      if (empty.length) {
+        setBadDay(i);
+        setError(`Day ${i + 1} is not complete - fill the ${empty.join(", ")}.`);
+        setTimeout(() => document.getElementById(`tp-day-${i}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+        return true;
+      }
+    }
+    setBadDay(null);
+    return false;
+  }
+
   function updateLocation(i: number, field: keyof TourPlanLocation, val: string) {
+    if (badDay === i) setBadDay(null);
     setLocations((l) => l.map((item, idx) => (idx === i ? { ...item, [field]: val } : item)));
   }
 
@@ -99,6 +120,8 @@ export function TourPlanForm({ switchToExpenses }: { switchToExpenses?: () => vo
     setError("");
     setMessage("");
     setConflictTpId(null);
+    if (!month) { setError("Select the month."); setSubmitting(false); return; }
+    if (firstIncompleteDay()) { setSubmitting(false); return; }
     try {
       const valid = locations.filter((l) => l.date && l.area && l.town);
       if (!valid.length) throw new Error("Add at least one location with date, area and town.");
@@ -121,12 +144,15 @@ export function TourPlanForm({ switchToExpenses }: { switchToExpenses?: () => vo
 
   async function addToExisting() {
     if (!conflictTpId) return;
-    setAddingToExisting(true);
     setError("");
     setMessage("");
+    if (firstIncompleteDay()) return;
+    setAddingToExisting(true);
     try {
       const valid = locations.filter((l) => l.date && l.area && l.town);
       if (!valid.length) throw new Error("Add at least one location with date, area and town.");
+      const sunday = valid.find((l) => isSunday(l.date));
+      if (sunday) throw new Error(`${sunday.date.split("-").reverse().join("-")} is a Sunday (holiday). Remove it or choose another date.`);
       const updated = await apiClient.addTourPlanLocations(conflictTpId, valid);
       setMessage(`Added ${valid.length} location(s) to ${updated.data.tpId}.`);
       setLocations([{ date: "", area: "", town: "", purpose: "Field Work" }]);
@@ -178,7 +204,7 @@ export function TourPlanForm({ switchToExpenses }: { switchToExpenses?: () => vo
         )}
       </div>
 
-      <form onSubmit={submit} className="space-y-4">
+      <form onSubmit={submit} noValidate className="space-y-4">
         <div className="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-[0_10px_30px_-5px_rgba(0,0,0,0.06)] space-y-4 relative overflow-hidden">
           <div className="grid grid-cols-2 gap-2.5">
             <div>
@@ -229,7 +255,7 @@ export function TourPlanForm({ switchToExpenses }: { switchToExpenses?: () => vo
 
           <div className="space-y-3.5">
             {locations.map((loc, i) => (
-              <div key={i} className="bg-slate-50 rounded-2xl border border-slate-200/80 p-3 space-y-3 relative group">
+              <div key={i} id={`tp-day-${i}`} className={`bg-slate-50 rounded-2xl border p-3 space-y-3 relative group scroll-mt-32 ${badDay === i ? "border-rose-400 ring-2 ring-rose-200" : "border-slate-200/80"}`}>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
                     <span className="w-5 h-5 rounded-lg bg-emerald-800 text-white text-[10px] font-extrabold flex items-center justify-center">
