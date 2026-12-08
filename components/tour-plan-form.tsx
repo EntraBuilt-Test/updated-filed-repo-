@@ -8,6 +8,13 @@ import { apiClient, ApiError } from "@/lib/api-client";
 import { TP_UPDATED_EVENT } from "@/components/tp-plan-guard";
 
 // Tour plan purpose (client list, 30 Nov 2026).
+// Sunday is the weekly holiday - it cannot be picked as a Tour Plan Day.
+const isSunday = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(`${d}T00:00:00`).getDay() === 0;
+const monthBounds = (m: string) => {
+  if (!/^\d{4}-\d{2}$/.test(m)) return { min: undefined, max: undefined };
+  const [y, mo] = m.split("-").map(Number);
+  return { min: `${m}-01`, max: `${m}-${String(new Date(y, mo, 0).getDate()).padStart(2, "0")}` };
+};
 const TOUR_PURPOSES = ["Field Work", "Admin", "Transit", "Meeting", "Training", "Conference", "Recharge Day"];
 
 function currentMonth() {
@@ -95,6 +102,8 @@ export function TourPlanForm({ switchToExpenses }: { switchToExpenses?: () => vo
     try {
       const valid = locations.filter((l) => l.date && l.area && l.town);
       if (!valid.length) throw new Error("Add at least one location with date, area and town.");
+      const sunday = valid.find((l) => isSunday(l.date));
+      if (sunday) throw new Error(`${sunday.date.split("-").reverse().join("-")} is a Sunday (holiday). Remove it or choose another date.`);
       const created = await apiClient.submitTourPlan({ month, locations: valid, gstBranchCode: gstBranchCode || undefined });
       setMessage(`Tour Plan ${created.data.tpId} submitted for approval.`);
       setLocations([{ date: "", area: "", town: "", purpose: "Field Work" }]);
@@ -246,7 +255,23 @@ export function TourPlanForm({ switchToExpenses }: { switchToExpenses?: () => vo
                       type="date"
                       className="w-full px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-emerald-700"
                       value={loc.date}
-                      onChange={(e) => updateLocation(i, "date", e.target.value)}
+                      min={monthBounds(month).min}
+                      max={monthBounds(month).max}
+                      onChange={(e) => {
+                        const v = e.target.value;
+                        if (isSunday(v)) {
+                          setError(`${v.split("-").reverse().join("-")} is a Sunday (holiday). Please choose another date.`);
+                          updateLocation(i, "date", "");
+                          return;
+                        }
+                        if (v && monthBounds(month).min && !v.startsWith(month)) {
+                          setError("Choose a date inside the selected month.");
+                          updateLocation(i, "date", "");
+                          return;
+                        }
+                        setError("");
+                        updateLocation(i, "date", v);
+                      }}
                       required
                     />
                   </div>
