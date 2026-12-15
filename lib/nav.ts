@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarOff, ClipboardPlus, FileBarChart, LayoutGrid, MessageCircle, MapPinned, Megaphone, PlaySquare, Stethoscope, UserCheck, UserCircle } from "lucide-react";
+import { CalendarDays, CalendarOff, ClipboardPlus, FileBarChart, LayoutGrid, MessageCircle, MapPinned, Megaphone, PlaySquare, Stethoscope, UserCheck, UserCircle, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 export type FieldNavItem = {
@@ -31,6 +31,8 @@ export const fieldNav: FieldNavItem[] = [
   // approval (see /field/leave-applications + the Manager portal's new
   // Leave Requests page).
   { title: "Leave", href: "/field/leave", icon: CalendarOff },
+  // Dec 2026 -- My HR: payslips, tax, incentives, loans, documents, exit (moved from the HR portal Employee Login).
+  { title: "My HR", href: "/field/my-hr", icon: Wallet },
   // Round 18 — new top-level "Reports" destination: a hub of read-only
   // "my own data" views over admin-managed Activities/Options screens
   // (Slides, Leave Entitlement, Activity Status, Tasks, Expenses, Manuals),
