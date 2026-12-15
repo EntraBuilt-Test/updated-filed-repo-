@@ -842,3 +842,15 @@ export const apiClient = {
     return request<FieldChemistCall>("/field/chemist-calls", { method: "POST", body: JSON.stringify(input) });
   }
 };
+
+// Dec 2026 -- first-login gate (set password + onboarding inside this app). Backend: /ess/* (own records only).
+import type { GateApi } from "@/components/onboarding-gate";
+export const gateApi: GateApi = {
+  gate: () => request<import("@/components/onboarding-gate").GateInfo>("/ess/gate", { cache: "no-store" }) as never,
+  changePassword: (currentPassword: string, newPassword: string) => request<{ success: boolean }>("/auth/change-password", { method: "POST", body: JSON.stringify({ currentPassword, newPassword }) }),
+  onboarding: () => request("/ess/onboarding", { cache: "no-store" }) as never,
+  saveOnboarding: (body: Record<string, unknown>) => request("/ess/onboarding", { method: "PUT", body: JSON.stringify(body) }) as never,
+  uploadDocument: (docName: string, body: { fileName: string; fileData: string; fileType: string; fileSize: number }) =>
+    request(`/ess/onboarding/documents/${encodeURIComponent(docName)}`, { method: "POST", body: JSON.stringify(body) }) as never,
+  submit: () => request("/ess/onboarding/submit", { method: "POST", body: "{}" }) as never
+};

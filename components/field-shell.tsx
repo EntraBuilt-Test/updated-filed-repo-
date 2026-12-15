@@ -6,7 +6,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fieldNav } from "@/lib/nav";
-import { apiClient, clearToken, getToken } from "@/lib/api-client";
+import { apiClient, clearToken, gateApi, getToken } from "@/lib/api-client";
+import { OnboardingGate } from "@/components/onboarding-gate";
 import { InfoAnnouncements } from "@/components/info-popups";
 import { CheckoutGuard } from "@/components/checkout-guard";
 import { TpPlanGuard } from "@/components/tp-plan-guard";
@@ -52,8 +53,18 @@ export function FieldShell({ children }: { children: React.ReactNode }) {
 
   function signOut() {
     clearToken();
+    setGateState("checking");
     router.push("/field/login");
   }
+
+  // Dec 2026 -- new joiner: set password + onboarding first; the app stays closed until submitted.
+  const [gateState, setGateState] = useState<"checking" | "open" | "blocked">("checking");
+  useEffect(() => {
+    if (isPublicPath || !authOk || gateState !== "checking") return;
+    gateApi.gate()
+      .then((r) => setGateState(r.data.mustChangePassword || r.data.needsOnboarding ? "blocked" : "open"))
+      .catch(() => setGateState("open"));
+  }, [authOk, isPublicPath, gateState]);
 
   useEffect(() => {
     let cancelled = false;
@@ -68,8 +79,11 @@ export function FieldShell({ children }: { children: React.ReactNode }) {
   if (isPublicPath) {
     return <>{children}</>;
   }
-  if (!authOk) {
+  if (!authOk || gateState === "checking") {
     return <div className="min-h-screen flex items-center justify-center text-sm text-slate-500">Checking your session…</div>;
+  }
+  if (gateState === "blocked") {
+    return <OnboardingGate api={gateApi} accent="#065f46" appName="Zivira Field" onDone={() => setGateState("open")} onSignOut={signOut} />;
   }
 
   return (
