@@ -53,6 +53,8 @@ export function DcrForm() {
   // Round 41 -- DCR date (lock-aware) and real POB / Rx capture.
   const [dcrDate, setDcrDate]               = useState(() => new Date().toISOString().slice(0, 10));
   const [dateLocked, setDateLocked]         = useState(false);
+  // Dec 2026 -- approved leave days: no DCR for them (the backend refuses too)
+  const [approvedLeaves, setApprovedLeaves] = useState<{ from: string; to: string; days: number; type: string }[]>([]);
   const [pobRows, setPobRows]               = useState<ProductRow[]>([emptyRow()]);
   const [rxRows, setRxRows]                 = useState<ProductRow[]>([emptyRow()]);
   const [pobAmount, setPobAmount]           = useState("");
@@ -102,6 +104,7 @@ export function DcrForm() {
     apiClient.giftItems().then(r => setGiftItemTypes(r.data)).catch(() => {});
     apiClient.exceptionReasons().then(r => setExceptionReasons(r.data)).catch(() => {});
     apiClient.managers().then(r => setManagers(r.data)).catch(() => {});
+    apiClient.leaveApplications().then(r => setApprovedLeaves(r.data.filter(l => l.status === "APPROVED").map(l => ({ from: String(l.fromDate).slice(0, 10), to: String(l.toDate).slice(0, 10), days: Number(l.days) || 0, type: l.leaveType })))).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -244,6 +247,7 @@ export function DcrForm() {
   async function doSubmit(overrideOverVisitWarning: boolean) {
     setError(""); setMessage("");
     if (dateLocked) { setError("This DCR date is locked. Request a release first."); return; }
+    if (leaveOnDate) { setError(`You are on approved leave on this day (${leaveOnDate.type}). A DCR cannot be submitted for a leave day.`); return; }
     let pob, rxItems, pobAmountRs;
     try {
       pob = cleanPobRows(pobRows); rxItems = cleanRxRows(rxRows); pobAmountRs = cleanAmount(pobAmount);
@@ -306,6 +310,9 @@ export function DcrForm() {
       setSubmitting(false);
     }
   }
+
+  // half-day (0.5) single-day leave does not block
+  const leaveOnDate = approvedLeaves.find(l => dcrDate >= l.from && dcrDate <= l.to && !(l.from === l.to && l.days > 0 && l.days < 1)) || null;
 
   async function submitDcr(event: React.FormEvent) {
     event.preventDefault();
@@ -531,6 +538,11 @@ export function DcrForm() {
           
           
           <DcrDateField date={dcrDate} setDate={setDcrDate} onLockedChange={setDateLocked} />
+          {leaveOnDate && (
+            <div className="bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2.5 rounded-xl text-xs font-semibold">
+              You are on approved leave on this day ({leaveOnDate.type}). A DCR cannot be submitted for a leave day. If you worked, ask your manager / HR to cancel the leave first.
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-2.5 pt-1">
             <div>
@@ -873,7 +885,7 @@ export function DcrForm() {
         <div className="pt-2 space-y-2.5 pb-8">
           <button 
             type="submit" 
-            disabled={submitting || dateLocked}
+            disabled={submitting || dateLocked || Boolean(leaveOnDate)}
             className="w-full bg-gradient-to-r from-brand-600 via-brand-700 to-emerald-800 hover:from-brand-700 hover:to-brand-900 text-white font-extrabold py-3.5 px-4 rounded-xl shadow-btn-emerald flex items-center justify-center space-x-2.5 transition active:scale-[0.98] disabled:opacity-70"
           >
             <span className="text-sm tracking-wide">{submitting ? "Submitting…" : "Submit Daily Call Report"}</span>
