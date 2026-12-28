@@ -313,6 +313,15 @@ export function DcrForm() {
 
   // half-day (0.5) single-day leave does not block
   const leaveOnDate = approvedLeaves.find(l => dcrDate >= l.from && dcrDate <= l.to && !(l.from === l.to && l.days > 0 && l.days < 1)) || null;
+  // every full leave day as YYYY-MM-DD (the date box refuses them)
+  const leaveDates = (() => {
+    const out: string[] = [];
+    for (const l of approvedLeaves) {
+      if (l.from === l.to && l.days > 0 && l.days < 1) continue;
+      for (let d = new Date(`${l.from}T00:00:00Z`); d <= new Date(`${l.to}T00:00:00Z`) && out.length < 400; d = new Date(d.getTime() + 86400000)) out.push(d.toISOString().slice(0, 10));
+    }
+    return Array.from(new Set(out)).sort();
+  })();
 
   async function submitDcr(event: React.FormEvent) {
     event.preventDefault();
@@ -537,7 +546,7 @@ export function DcrForm() {
           </div>
           
           
-          <DcrDateField date={dcrDate} setDate={setDcrDate} onLockedChange={setDateLocked} />
+          <DcrDateField date={dcrDate} setDate={setDcrDate} onLockedChange={setDateLocked} blockedDates={leaveDates} />
           {leaveOnDate && (
             <div className="bg-amber-50 border border-amber-200 text-amber-900 px-3 py-2.5 rounded-xl text-xs font-semibold">
               You are on approved leave on this day ({leaveOnDate.type}). A DCR cannot be submitted for a leave day. If you worked, ask your manager / HR to cancel the leave first.

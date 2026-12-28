@@ -87,7 +87,9 @@ const todayStr = () => new Date().toISOString().slice(0, 10);
 
 // DCR date picker + lock state. Calls onLockedChange(true) when the picked
 // date is locked (the form then blocks submit).
-export function DcrDateField({ date, setDate, onLockedChange }: { date: string; setDate: (d: string) => void; onLockedChange: (locked: boolean) => void }) {
+// Dec 2026 -- blockedDates (YYYY-MM-DD, approved leave days): picking one is refused and the old date stays.
+export function DcrDateField({ date, setDate, onLockedChange, blockedDates = [], blockedLabel = "approved leave" }: { date: string; setDate: (d: string) => void; onLockedChange: (locked: boolean) => void; blockedDates?: string[]; blockedLabel?: string }) {
+  const [blockMsg, setBlockMsg] = useState("");
   const [locks, setLocks] = useState<{ date: string; locked: boolean; releaseRequestedAt: string | null }[]>([]);
   const [delayDays, setDelayDays] = useState(3);
   const [note, setNote] = useState("");
@@ -113,7 +115,15 @@ export function DcrDateField({ date, setDate, onLockedChange }: { date: string; 
   return (
     <div className="space-y-2">
       <label className="block text-[11px] font-bold text-slate-700">DCR Date</label>
-      <input type="date" value={date} min={min} max={todayStr()} onChange={(e) => setDate(e.target.value)} className="w-full text-xs font-semibold text-slate-800 rounded-xl border-slate-200 py-2 pl-3 bg-slate-50/50" />
+      <input type="date" value={date} min={min} max={todayStr()}
+        onChange={(e) => {
+          const v = e.target.value;
+          if (v && blockedDates.includes(v)) { setBlockMsg(`${v.slice(8, 10)}-${v.slice(5, 7)}-${v.slice(0, 4)} is your ${blockedLabel} day - a DCR cannot be filed for it. Choose another date.`); return; }
+          setBlockMsg(""); setDate(v);
+        }}
+        className="w-full text-xs font-semibold text-slate-800 rounded-xl border-slate-200 py-2 pl-3 bg-slate-50/50" />
+      {blockMsg && <p className="text-[11px] font-semibold text-rose-700">{blockMsg}</p>}
+      {blockedDates.length > 0 && <p className="text-[11px] text-slate-500">Leave days (not available): {blockedDates.filter((d) => d >= min && d <= todayStr()).map((d) => `${d.slice(8, 10)}-${d.slice(5, 7)}`).join(", ") || "none in range"}</p>}
       {date !== todayStr() && !lock && <p className="text-[11px] text-slate-500">Back-dated entry for {date}. Dates older than {delayDays} days with no DCR lock automatically.</p>}
       {lock && (
         <div className="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-3 space-y-2 text-xs">
