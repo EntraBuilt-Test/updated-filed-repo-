@@ -530,6 +530,8 @@ export const apiClient = {
   talkCreate(subject: string, message: string) { return request<TalkTicket>("/field/info-center/talk", { method: "POST", body: JSON.stringify({ subject, message }) }); },
   talkReply(id: string, message: string) { return request<TalkTicket>(`/field/info-center/talk/${id}/reply`, { method: "POST", body: JSON.stringify({ message }) }); },
   dashboard()  { return request<FieldDashboard>("/field/dashboard"); },
+  // Dec 2026 -- Today page: Sales (target vs sales %) and Coverage dashboards
+  homeStats() { return request<HomeStats>("/field/home-stats"); },
   doctors()    { return request<Doctor[]>("/field/doctors"); },
   managers()   { return request<FieldManager[]>("/field/managers"); },
   // Item — Doctor DCR Report tab needs this MR's FULL visit history (not
@@ -865,4 +867,15 @@ export const myHrApi: MyHrApi = {
   leaves: () => request("/ess/leave", { cache: "no-store" }) as never,
   leaveTypes: () => request("/ess/leave/types") as never,
   applyLeave: (body) => request("/ess/leave", { method: "POST", body: JSON.stringify(body) })
+};
+
+// Dec 2026 -- Today page dashboards (GET /field/home-stats)
+export type SalesBlock = { label: string; target: number; sales: number; pct: number | null };
+export type HomeStats = {
+  sales: { month: SalesBlock; quarter: SalesBlock; year: SalesBlock; hq: string; source: string };
+  coverage: {
+    today: { planned: number; metPlanned: number; met: number; calls: number };
+    month: { listed: number; met: number; pct: number | null; calls: number; fieldDays: number; callAvg: number };
+    label: string;
+  };
 };
