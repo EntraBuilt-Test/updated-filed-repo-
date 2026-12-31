@@ -19,15 +19,29 @@ function Cell({ label, value, color, small }: { label: string; value: string; co
   );
 }
 
+// light colour per block (HR, Dec 2026)
+const SHADE: Record<string, { bg: string; border: string; title: string }> = {
+  Monthly: { bg: "#eff6ff", border: "#bfdbfe", title: "#1d4ed8" },
+  QTR: { bg: "#f5f3ff", border: "#ddd6fe", title: "#6d28d9" },
+  YTD: { bg: "#fffbeb", border: "#fde68a", title: "#b45309" },
+  Today: { bg: "#ecfdf5", border: "#a7f3d0", title: "#047857" },
+  Month: { bg: "#f0f9ff", border: "#bae6fd", title: "#0369a1" }
+};
+
+// % Achievement = Sales / Target x 100
+export const achievement = (sales: number, target: number) => (target > 0 ? Math.round((sales / target) * 1000) / 10 : null);
+
 function SalesRow({ title, b }: { title: string; b: SalesBlock }) {
+  const sh = SHADE[title];
+  const pct = achievement(b.sales, b.target);
   return (
-    <div className="rounded-xl border border-slate-100 bg-slate-50 p-2.5">
-      <div className="text-center text-xs font-bold text-slate-800">{title}</div>
+    <div className="rounded-xl border p-2.5" style={{ background: sh.bg, borderColor: sh.border }}>
+      <div className="text-center text-xs font-bold" style={{ color: sh.title }}>{title}</div>
       <div className="text-center text-[10px] text-slate-400 mb-1.5">{b.label}</div>
       <div className="flex items-stretch divide-x divide-slate-200">
         <Cell label="Target" value={inr(b.target)} />
         <Cell label="Sales" value={inr(b.sales)} />
-        <Cell label="% Achievement" value={b.pct === null ? "-" : `${b.pct}%`} color={tone(b.pct)} />
+        <Cell label="% Achievement" value={pct === null ? "-" : `${pct}%`} color={tone(pct)} />
       </div>
     </div>
   );
@@ -48,20 +62,21 @@ export function HomeDashboards() {
         <SalesRow title="Monthly" b={d.sales.month} />
         <SalesRow title="QTR" b={d.sales.quarter} />
         <SalesRow title="YTD" b={d.sales.year} />
+        <p className="text-center text-[10px] text-slate-400">% Achievement = Sales ÷ Target × 100</p>
       </section>
 
       <section className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs space-y-2">
         <h3 className="text-center text-sm font-bold text-slate-900">Coverage Dashboard</h3>
         <div className="grid grid-cols-5 gap-2">
-          <div className="col-span-2 rounded-xl border border-slate-100 bg-slate-50 p-2.5">
-            <div className="text-center text-xs font-bold text-slate-800 mb-1.5">Today</div>
+          <div className="col-span-2 rounded-xl border p-2.5" style={{ background: SHADE.Today.bg, borderColor: SHADE.Today.border }}>
+            <div className="text-center text-xs font-bold mb-1.5" style={{ color: SHADE.Today.title }}>Today</div>
             <div className="flex items-stretch divide-x divide-slate-200">
               <Cell label="Plan" value={String(c.today.planned)} />
               <Cell label="Met" value={String(c.today.met)} color={c.today.planned && c.today.metPlanned >= c.today.planned ? "#047857" : undefined} />
             </div>
           </div>
-          <div className="col-span-3 rounded-xl border border-slate-100 bg-slate-50 p-2.5">
-            <div className="text-center text-xs font-bold text-slate-800 mb-1.5">Month</div>
+          <div className="col-span-3 rounded-xl border p-2.5" style={{ background: SHADE.Month.bg, borderColor: SHADE.Month.border }}>
+            <div className="text-center text-xs font-bold mb-1.5" style={{ color: SHADE.Month.title }}>Month</div>
             <div className="flex items-stretch divide-x divide-slate-200">
               <Cell label="No. of Dr" value={String(c.month.listed)} />
               <Cell label="Met" value={String(c.month.met)} small={c.month.pct === null ? undefined : `${c.month.pct}%`} color={tone(c.month.pct)} />
