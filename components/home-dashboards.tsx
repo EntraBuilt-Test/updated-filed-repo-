@@ -47,10 +47,26 @@ function SalesRow({ title, b }: { title: string; b: SalesBlock }) {
   );
 }
 
+// sample numbers for testing (?demo=1): Monthly 30/40 = 75%, QTR 21/20 = 105%, YTD 35/50 = 70%
+const SAMPLE: HomeStats = {
+  sales: {
+    month: { label: "December 2026", target: 40, sales: 30, pct: 75 },
+    quarter: { label: "Q3 (Oct - Dec)", target: 20, sales: 21, pct: 105 },
+    year: { label: "YTD (Apr 2026 - Dec 2026)", target: 50, sales: 35, pct: 70 },
+    hq: "SAMPLE", source: "sample numbers"
+  },
+  coverage: { today: { planned: 8, metPlanned: 6, met: 6, calls: 6 }, month: { listed: 40, met: 30, pct: 75, calls: 48, fieldDays: 12, callAvg: 4 }, label: "December 2026" }
+};
+
 export function HomeDashboards() {
   const [d, setD] = useState<HomeStats | null>(null);
   const [err, setErr] = useState("");
-  useEffect(() => { apiClient.homeStats().then((r) => setD(r.data)).catch((e) => setErr(e instanceof Error ? e.message : "Could not load")); }, []);
+  const [demo, setDemo] = useState(false);
+  useEffect(() => {
+    // testing: open /field/today?demo=1 to see sample numbers (only on that screen, nothing is saved)
+    if (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("demo") === "1") { setDemo(true); setD(SAMPLE); return; }
+    apiClient.homeStats().then((r) => setD(r.data)).catch((e) => setErr(e instanceof Error ? e.message : "Could not load"));
+  }, []);
   if (err) return <section className="bg-white border border-slate-200 rounded-xl p-3.5 text-xs text-red-600 text-center">{err}</section>;
   if (!d) return <section className="bg-white border border-slate-200 rounded-xl p-3.5 text-xs text-slate-400 text-center">Loading dashboards...</section>;
   const c = d.coverage;
@@ -58,6 +74,7 @@ export function HomeDashboards() {
     <>
       <section className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs space-y-2">
         <h3 className="text-center text-sm font-bold text-slate-900">Sales Dashboard</h3>
+        {demo ? <p className="text-center"><span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: "#fef3c7", color: "#92400e" }}>SAMPLE NUMBERS - TESTING ONLY</span></p> : null}
         {d.sales.hq ? <p className="text-center text-[10px] text-slate-400 -mt-1">HQ {d.sales.hq}</p> : null}
         <SalesRow title="Monthly" b={d.sales.month} />
         <SalesRow title="QTR" b={d.sales.quarter} />
