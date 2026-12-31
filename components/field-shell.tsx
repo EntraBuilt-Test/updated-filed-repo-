@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { fieldNav } from "@/lib/nav";
 import { apiClient, clearToken, gateApi, getToken } from "@/lib/api-client";
-import { OnboardingGate } from "@/components/onboarding-gate";
+import { OnboardingGate, ResignationReminder } from "@/components/onboarding-gate";
 import { InfoAnnouncements } from "@/components/info-popups";
 import { CheckoutGuard } from "@/components/checkout-guard";
 import { TpPlanGuard } from "@/components/tp-plan-guard";
@@ -89,6 +89,7 @@ export function FieldShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="max-w-md mx-auto min-h-screen bg-slate-50 flex flex-col shadow-2xl relative select-none tap-highlight-transparent pb-28">
       {/* Floating Toast Notification can go here or in TodayPanel */}
+      <ResignationReminder api={gateApi} accent="#065f46" />
       
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 py-2.5 shadow-xs">
         <div className="flex items-center justify-between gap-2">
