@@ -21,7 +21,7 @@ function Cell({ label, value, color, small }: { label: string; value: string; co
 
 // light colour per block (HR, Dec 2026)
 const SHADE: Record<string, { bg: string; border: string; title: string }> = {
-  Monthly: { bg: "#eff6ff", border: "#bfdbfe", title: "#1d4ed8" },
+  MONTHLY: { bg: "#eff6ff", border: "#bfdbfe", title: "#1d4ed8" },
   QTR: { bg: "#f5f3ff", border: "#ddd6fe", title: "#6d28d9" },
   YTD: { bg: "#fffbeb", border: "#fde68a", title: "#b45309" },
   Today: { bg: "#ecfdf5", border: "#a7f3d0", title: "#047857" },
@@ -76,10 +76,9 @@ export function HomeDashboards() {
         <h3 className="text-center text-sm font-bold text-slate-900">Sales Dashboard</h3>
         {demo ? <p className="text-center"><span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ background: "#fef3c7", color: "#92400e" }}>SAMPLE NUMBERS - TESTING ONLY</span></p> : null}
         {d.sales.hq ? <p className="text-center text-[10px] text-slate-400 -mt-1">HQ {d.sales.hq}</p> : null}
-        <SalesRow title="Monthly" b={d.sales.month} />
+        <SalesRow title="MONTHLY" b={d.sales.month} />
         <SalesRow title="QTR" b={d.sales.quarter} />
         <SalesRow title="YTD" b={d.sales.year} />
-        <p className="text-center text-[10px] text-slate-400">% Achievement = Sales ÷ Target × 100</p>
       </section>
 
       <section className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-xs space-y-2">
@@ -101,7 +100,6 @@ export function HomeDashboards() {
             </div>
           </div>
         </div>
-        <p className="text-center text-[10px] text-slate-400">Calling = doctor calls per field-work day this month ({c.label}).</p>
       </section>
     </>
   );
